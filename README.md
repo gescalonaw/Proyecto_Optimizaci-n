@@ -70,9 +70,18 @@ Más detalles del servidor (hardware, cómo quedó instalado, arreglo de CPLEX):
     src/correr.py             corre ambos solvers sobre varias instancias y anota en resultados/tabla.csv
     src/comparar.py           tabla Gurobi vs CPLEX por instancia (resultados/comparacion.csv)
     src/graficos.py           figuras de costo, gap y tiempo (resultados/figuras/)
+    src/tablas_latex.py       tablas y gráfico de la presentación (presentacion/tablas/) desde resultados/tabla.csv
+    presentacion/             presentación final en Beamer (main.tex + tablas/) y guion.md
     resultados/               tabla, soluciones, logs y figuras; los .csv no se suben al repo
     chome/                    guía del servidor y script para ver su hardware
     informe/                  plan del proyecto
+
+## Presentación final
+
+- `presentacion/main.tex`: Beamer (tema Warsaw). Para verla en Overleaf, subir la carpeta `presentacion/` completa (`main.tex` y `tablas/`) y compilar con **pdfLaTeX**.
+- Las tablas y el gráfico de `presentacion/tablas/` no se editan a mano: se generan con `python src/tablas_latex.py`, que lee `resultados/tabla.csv` (se trae desde Chome con `scp`).
+- Lo que falta completar está marcado en rojo con `\completar{...}`: comentario de la profesora (diapositiva de cambios), roles reales (Anexo C) y la fecha en `\fecha`.
+- `presentacion/guion.md`: quién presenta cada diapositiva, tiempos y banco de preguntas probables.
 
 ## Versiones del modelo
 

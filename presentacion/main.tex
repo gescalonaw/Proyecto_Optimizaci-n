@@ -1,0 +1,544 @@
+% =====================================================================
+%  Presentación final - Optimización (580451), UdeC, 2026-2
+%  Asignación óptima de horarios y salas de clase (CB-CTT, ITC-2007)
+%
+%  Compilar con pdfLaTeX (Overleaf: Menu > Compiler > pdfLaTeX).
+%  Las tablas y el gráfico de tablas/ se generan con
+%      python src/tablas_latex.py        (desde la raíz del repositorio)
+%
+%  Antes de presentar, buscar "\completar" y reemplazar cada marca roja.
+%  Logo opcional: subir el archivo logo_udec.png junto a este archivo.
+% =====================================================================
+\documentclass[aspectratio=169]{beamer}
+
+\usetheme{Warsaw}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{multirow,tabularx,array}
+\usepackage{adjustbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{appendixnumberbeamer}
+
+% ---------------------------------------------------------------------
+%  Diseño (tema Warsaw con barra de secciones negra arriba)
+% ---------------------------------------------------------------------
+% barra superior: secciones, la actual en blanco
+\setbeamercolor{section in head/foot}{fg=white,bg=black}
+\setbeamerfont{section in head/foot}{size=\tiny}
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.2ex]{section in head/foot}%
+    \insertsectionnavigationhorizontal{\paperwidth}{\hskip0pt plus1fill}{\hskip0pt plus1fill}%
+  \end{beamercolorbox}%
+}
+% pie: solo el número de diapositiva, pequeño, abajo a la izquierda
+\setbeamertemplate{footline}{%
+  \hbox{\hspace*{2mm}{\tiny\color{gray}\insertframenumber\,/\,\inserttotalframenumber}}\vspace*{1.5mm}}
+
+% portada: título destacado en una caja; nombres pequeños y abajo
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamerfont{subtitle}{size=\normalsize,series=\mdseries}
+\setbeamerfont{author}{size=\footnotesize}
+\setbeamerfont{institute}{size=\scriptsize}
+\setbeamerfont{date}{size=\scriptsize}
+\setbeamertemplate{title page}{%
+  \vbox{}
+  \vskip0pt plus 1fill
+  {\centering\inserttitlegraphic\par}
+  \vskip1.2em
+  \begin{beamercolorbox}[sep=12pt,center,rounded=true,shadow=true]{title}
+    \usebeamerfont{title}\inserttitle\par
+    \vskip0.5em
+    {\usebeamerfont{subtitle}\insertsubtitle\par}
+  \end{beamercolorbox}
+  \vskip0pt plus 1.6fill
+  \begin{centering}
+    {\usebeamerfont{author}\insertauthor\par}
+    \vskip0.5em
+    {\usebeamerfont{institute}\usebeamercolor[fg]{institute}\insertinstitute\par}
+    \vskip0.3em
+    {\usebeamerfont{date}\insertdate\par}
+  \end{centering}
+  \vskip1.5em
+}
+
+% ---------------------------------------------------------------------
+%  Comandos
+% ---------------------------------------------------------------------
+\newcommand{\completar}[1]{\textcolor{red}{[Completar: #1]}} % pendiente del grupo
+\newcommand{\pct}{\char37}        % signo % sin el espacio que agrega babel-spanish
+\newcommand{\fuente}[1]{\par\vspace{0.3em}{\scriptsize #1\par}}
+\newcommand{\refapa}[1]{\hangindent=1.5em\hangafter=1 #1\par}
+% tabla que se achica sola si no cabe en el ancho
+\newcommand{\tabla}[1]{\adjustbox{max width=\linewidth}{\input{#1}}}
+% columnas de texto alineadas a la izquierda (sin espacios estirados)
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+% conjuntos del modelo
+\newcommand{\Cc}{\mathcal{C}}
+\newcommand{\Rr}{\mathcal{R}}
+\newcommand{\Dd}{\mathcal{D}}
+\newcommand{\Tt}{\mathcal{T}}
+\newcommand{\Qq}{\mathcal{Q}}
+\newcommand{\Gg}{\mathcal{G}}
+\newcommand{\Aa}{\mathcal{A}}
+
+% ---------------------------------------------------------------------
+%  Portada
+% ---------------------------------------------------------------------
+\newcommand{\fecha}{2 de diciembre de 2026} % <-- AJUSTAR a la fecha real de la presentación
+
+\title{Asignación óptima de horarios y salas de clase\\mediante programación lineal entera mixta}
+\subtitle{Optimización 2026-2 \,·\, Presentación final}
+\author{\texorpdfstring{Gabriela Escalona Weldt \quad Benjamín Villarroel Rubio\\Benjamín Jiménez Ruíz \quad Alan Ibacache Gonnelli}{Gabriela Escalona Weldt, Benjamín Villarroel Rubio, Benjamín Jiménez Ruíz, Alan Ibacache Gonnelli}}
+\institute{Universidad de Concepción \,·\, Facultad de Ingeniería \,·\, Departamento de Ingeniería Industrial}
+\date{\fecha}
+\IfFileExists{logo_udec.png}{\titlegraphic{\includegraphics[height=1.6cm]{logo_udec.png}}}{}
+
+\begin{document}
+
+% =====================================================================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Contenido}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section[Problema]{Problema y ajustes desde la presentación inicial}
+% =====================================================================
+
+\begin{frame}{El problema: horarios por plan de estudios (CB-CTT)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Problema}
+        \small Asignar cada clase semanal de cada curso a un periodo (día $\times$ bloque) y a una sala.
+      \end{block}
+      \begin{block}{Restricciones duras (deben cumplirse)}
+        \begin{itemize}\small
+          \item Todas las clases quedan programadas.
+          \item Una clase por sala y periodo.
+          \item Sin choques de currículo ni de profesor.
+          \item Se respeta la disponibilidad de cada curso.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{exampleblock}{Restricciones blandas (se penalizan)}
+        \small Capacidad de sala, mínimo de días con clase, compacidad del currículo y estabilidad de sala.
+      \end{exampleblock}
+      \begin{alertblock}{¿Por qué un PLEM y solvers comerciales?}
+        \begin{itemize}\small
+          \item Contiene el coloreo de grafos: es NP-difícil.
+          \item La instancia más grande tiene 57.491 variables y 60.760 restricciones.
+          \item El MIPGap certifica la distancia al óptimo; una planilla no.
+        \end{itemize}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Cambios respecto de la presentación inicial}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{|L{2.8cm}|L{3.0cm}|Y|L{2.9cm}|}
+    \hline
+    \textbf{Aspecto} & \textbf{Presentación inicial} & \textbf{Presentación final} & \textbf{Motivo} \\ \hline
+    Alcance & Tipos de sala, equipamiento y clases de 1 a 3 bloques & ITC-2007: clases de un periodo y salas con capacidad & Instancias públicas y comparables \\ \hline
+    Tipo de modelo & PLE & PLEM: binarias $x, y, v$; continuas $w, e$ & Precisión del modelo \\ \hline
+    Literatura & Ceschia et al.\ (2023) sin citar & Todas citadas; se agregan los \textit{software} & Consistencia APA \\ \hline
+    Servidor & Luthier & Chome (Xeon Gold 5320T) & Indicación del administrador \\ \hline
+    Organización & Cronograma por semanas & Plan iterativo con entregables (Anexo C) & Llegar con resultados \\ \hline
+    Retroalimentación & \completar{comentario} & \completar{cambio realizado} & \completar{motivo} \\ \hline
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Literatura relevante}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{|L{3.4cm}|Y|Y|}
+    \hline
+    \textbf{Trabajo} & \textbf{Aporte} & \textbf{Uso en este proyecto} \\ \hline
+    Carter y Tovey (1992) & NP-completa con clases de varios bloques en una misma sala & Justifica la dificultad; aquí cada clase ocupa un periodo \\ \hline
+    Daskalaki et al.\ (2004) & PLE binaria: choques como restricciones, preferencias como costos & Duras como restricciones y blandas como penalizaciones \\ \hline
+    Di Gaspero et al.\ (2007) & Define el CB-CTT y publica instancias de referencia & Fuente de las instancias y de los pesos de penalización \\ \hline
+    Lach y Lübbecke (2012) & Descomposición en dos etapas: primero periodos, luego salas & Contraste: aquí se resuelve el modelo completo \\ \hline
+    Ceschia et al.\ (2023) & Estado del arte en \textit{timetabling} educacional & Marco para interpretar los resultados \\ \hline
+    Müller et al.\ (2018) & ITC-2019: instancias reales de mayor tamaño & Trabajo futuro \\ \hline
+  \end{tabularx}
+\end{frame}
+
+% =====================================================================
+\section[Modelo]{Modelo matemático}
+% =====================================================================
+
+\begin{frame}{Modelo: conjuntos y parámetros}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \begin{block}{Conjuntos}
+        \begin{itemize}\small
+          \item $\Cc$: cursos; \ $\Rr$: salas; \ $\Dd$: días.
+          \item $\Tt$: periodos $t=(d,p)$; \ $\Tt_d \subseteq \Tt$: periodos del día $d$.
+          \item $N(t)$: periodos adyacentes a $t$ en el mismo día.
+          \item $\Qq$: currículos; \ $\Cc_q \subseteq \Cc$: cursos del currículo $q$.
+          \item $\Gg$: grupos que no pueden coincidir: cada $\Cc_q$ y los cursos de cada profesor.
+          \item $\Aa \subseteq \Cc\times\Rr\times\Tt$: ternas $(c,r,t)$ con $c$ disponible en $t$.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Parámetros}
+        \begin{itemize}\small
+          \item $l_c$: clases semanales del curso $c$.
+          \item $m_c$: mínimo de días con clase de $c$.
+          \item $s_c$: alumnos del curso $c$.
+          \item $k_r$: capacidad de la sala $r$.
+          \item $\sigma_{cr} = \max\{0,\ s_c - k_r\}$: alumnos sin asiento si $c$ usa $r$.
+          \item Pesos ITC-2007: $\omega^{\text{cap}}=1$, $\omega^{\text{días}}=5$, $\omega^{\text{comp}}=2$, $\omega^{\text{est}}=1$.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Modelo: variables de decisión}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \begin{block}{Variables binarias}
+        \begin{itemize}\small
+          \item $x_{crt}=1$ si una clase de $c$ se dicta en la sala $r$ en el periodo $t$, con $(c,r,t)\in\Aa$.
+          \item $y_{cd}=1$ si el curso $c$ tiene clase el día $d$.
+          \item $v_{cr}=1$ si el curso $c$ usa la sala $r$.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Variables continuas}
+        \begin{itemize}\small
+          \item $w_c\geq 0$: días que le faltan a $c$ para llegar a $m_c$.
+          \item $e_{qt}\geq 0$: clase aislada del currículo $q$ en $t$.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \begin{exampleblock}{Expresión auxiliar: clases del currículo $q$ en el periodo $t$}
+    \[ z_{qt} = \sum_{c\in\Cc_q}\sum_{r\in\Rr} x_{crt} \in \{0,1\} \quad \text{por (R4).} \]
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Modelo: función objetivo y restricciones duras}
+  \begin{block}{Formulación}
+    \small
+    \begin{center}
+      \adjustbox{max width=\linewidth}{$\displaystyle
+        Min \quad \omega^{\text{cap}}\!\!\sum_{(c,r,t)\in\Aa}\!\!\sigma_{cr}\,x_{crt}
+        \;+\;\omega^{\text{días}}\sum_{c\in\Cc} w_c
+        \;+\;\omega^{\text{comp}}\sum_{q\in\Qq}\sum_{t\in\Tt} e_{qt}
+        \;+\;\omega^{\text{est}}\sum_{c\in\Cc}\Big(\sum_{r\in\Rr} v_{cr}-1\Big)$}
+    \end{center}
+    \vspace{-0.6em}
+    \begin{align*}
+      s.a \quad \sum_{(r,t)\,:\,(c,r,t)\in\Aa} x_{crt} &= l_c & &\forall\, c\in\Cc & &\text{\footnotesize todas las clases se programan} \tag{R1}\\
+      \sum_{c\,:\,(c,r,t)\in\Aa} x_{crt} &\leq 1 & &\forall\, r\in\Rr,\ t\in\Tt & &\text{\footnotesize una clase por sala y periodo} \tag{R2}\\
+      \sum_{r\in\Rr} x_{crt} &\leq 1 & &\forall\, c\in\Cc,\ t\in\Tt & &\text{\footnotesize un curso, una clase por periodo} \tag{R3}\\
+      \sum_{c\in G}\,\sum_{r\in\Rr} x_{crt} &\leq 1 & &\forall\, G\in\Gg,\ t\in\Tt & &\text{\footnotesize sin choques de currículo o profesor} \tag{R4}
+    \end{align*}
+  \end{block}
+  {\footnotesize Disponibilidad: $x_{crt}$ solo se define para $(c,r,t)\in\Aa$; las ternas no disponibles no generan variables.}
+\end{frame}
+
+\begin{frame}{Modelo: restricciones blandas y naturaleza del modelo}
+  \begin{block}{Restricciones blandas (linealizadas)}
+    \small
+    \vspace{-1.2em}
+    \begin{align*}
+      y_{cd} &\leq \sum_{t\in\Tt_d}\sum_{r\in\Rr} x_{crt} & &\forall\, c\in\Cc,\ d\in\Dd & &\text{\footnotesize días con clase} \tag{R5}\\
+      w_c &\geq m_c - \sum_{d\in\Dd} y_{cd} & &\forall\, c\in\Cc & &\text{\footnotesize días faltantes} \tag{R6}\\
+      e_{qt} &\geq z_{qt} - \sum_{s\in N(t)} z_{qs} & &\forall\, q\in\Qq,\ t\in\Tt & &\text{\footnotesize clase aislada} \tag{R7}\\
+      x_{crt} &\leq v_{cr} & &\forall\, (c,r,t)\in\Aa & &\text{\footnotesize salas usadas} \tag{R8}
+    \end{align*}
+    \vspace{-0.6em}
+  \end{block}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{exampleblock}{Exactitud en el óptimo}
+        \footnotesize Como se minimiza, cada auxiliar toma su valor real: días faltantes, clases aisladas y salas adicionales.
+      \end{exampleblock}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{alertblock}{Naturaleza: PLEM}
+        \footnotesize $x,y,v\in\{0,1\}$; $w,e\geq 0$ continuas (enteras en el óptimo). Entre 5.862 y 57.491 variables.
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Supuestos del modelo y su impacto en la validez}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{|L{3.4cm}|L{3.2cm}|Y|}
+    \hline
+    \textbf{Supuesto} & \textbf{Justificación} & \textbf{Impacto en la validez} \\ \hline
+    Clases de un periodo & Estándar de la ITC-2007 & No modela bloques dobles, que hacen el problema más difícil (Carter y Tovey, 1992) \\ \hline
+    Salas definidas solo por capacidad & Único dato de sala en la ITC-2007 & Puede asignar salas sin el equipamiento requerido; se corrige quitando ternas de $\Aa$ \\ \hline
+    Datos deterministas & Horario previo al semestre & Cambios en la matrícula alteran el costo de capacidad, no la factibilidad \\ \hline
+    Pesos fijos de la ITC-2007 & Comparabilidad con la literatura & Otros pesos cambian cuál horario es óptimo, no cuáles son factibles \\ \hline
+    Modelo monolítico & Mismo modelo en ambos solvers & En instancias grandes ningún solver ramifica; Lach y Lübbecke (2012) descomponen el problema \\ \hline
+  \end{tabularx}
+\end{frame}
+
+% =====================================================================
+\section[Instancias]{Instancias y protocolo experimental}
+% =====================================================================
+
+\begin{frame}{Diseño de instancias}
+  \begin{center}
+    \footnotesize
+    \setlength{\tabcolsep}{4.5pt}
+    \tabla{tablas/instancias.tex}
+  \end{center}
+  \begin{itemize}\scriptsize
+    \item \textbf{Fuente:} ITC-2007, \textit{track} 3: datos reales de la Universidad de Udine, públicos y replicables (Di Gaspero et al., 2007).
+    \item \textbf{Criterios:} tamaño por variables $x$ ($<$10 mil, 10--30 mil, $>$35 mil); ocupación = clases / (salas $\times$ periodos), alta $\geq$ 80\,\pct{} y baja $<$ 60\,\pct; conflictos altos con indisponibilidad $\geq$ 35\,\pct{} y bajos con $\leq$ 3,9 cursos en conflicto por curso. Al menos 3 instancias por nivel.
+    \item \textcolor{red}{\textbf{Limitación:}} ocupación baja y conflictos altos coinciden (comp18, comp05 y comp12), por lo que sus efectos no se pueden separar.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Protocolo experimental}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Entorno}
+        \begin{itemize}\footnotesize
+          \item Servidor Chome (UdeC): Intel Xeon Gold 5320T, 2,3 GHz, 40 núcleos / 80 hilos, 251 GB de RAM, Debian 11.
+          \item Python 3.12, Gurobi 13.0.3 (Gurobi Optimization, LLC, 2025) y CPLEX 22.2 (IBM, s.f.), licencia académica.
+          \item Ambos solvers reciben el mismo modelo, construido desde un único módulo.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Parámetros y métricas}
+        \begin{itemize}\footnotesize
+          \item Límite de 3.600 s, 8 hilos y MIPGap objetivo 0 (demostrar optimalidad); el resto, por defecto.
+          \item Métricas reportadas por el solver: tiempo, mejor objetivo (incumbente) y MIPGap.
+          \item Formulación v1, elegida en un piloto de 10 min (Anexos A y B).
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \begin{exampleblock}{Validación independiente del solver}
+    \small Un verificador propio recalcula las restricciones duras y el costo de cada horario: 0 violaciones duras en las 18 corridas oficiales.
+  \end{exampleblock}
+\end{frame}
+
+% =====================================================================
+\section[Resultados]{Resultados y análisis}
+% =====================================================================
+
+\begin{frame}{Resultados: métricas reportadas por cada solver (1 h, 8 hilos)}
+  \begin{center}
+    \footnotesize
+    \setlength{\tabcolsep}{5pt}
+    \tabla{tablas/resultados.tex}
+  \end{center}
+  \fuente{Negrita: mejor resultado de la instancia (menor tiempo si ambos demuestran el óptimo; si no, menor costo real del horario). \textsuperscript{\dag}\,Objetivo reportado mayor que el costo real del horario: 6.120 en comp10 y 4.785 en comp12. \textsuperscript{\ddag}\,Terminó a los 3.831 s (ver limitaciones).}
+\end{frame}
+
+\begin{frame}{Calidad de la solución: costo real del mejor horario en 1 h}
+  \begin{center}
+    \input{tablas/grafico_costos.tex}
+  \end{center}
+  \begin{exampleblock}{}
+    \small En las 7 instancias que no se resuelven en 1 h, el horario de Gurobi es entre 1,2 y 46,6 veces más barato que el de CPLEX.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{MIPGap sobre 100\,\pct: cotas negativas}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \begin{block}{¿Por qué ocurre?}
+        \begin{itemize}\small
+          \item $\text{MIPGap} = \dfrac{\text{obj}-\text{cota}}{\text{obj}}$: si la cota es negativa, supera el 100\,\pct. Ocurre en 6 de 18 corridas (comp10, comp20 y comp07, en ambos solvers).
+          \item En la relajación lineal, (R8) solo exige $v_{cr}\geq x_{crt}$: con $x$ fraccionario, $\sum_r v_{cr}<1$ y el término de estabilidad queda negativo.
+          \item La cota de Gurobi es mayor que la de CPLEX en las 7 instancias no resueltas.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{exampleblock}{Ejemplo: comp07 con Gurobi}
+        \[ \text{MIPGap} = \frac{120-(-59)}{120} = 149{,}2\,\pct \]
+      \end{exampleblock}
+      \begin{alertblock}{Mejora propuesta: desigualdad válida}
+        \[ \sum_{r\in\Rr} v_{cr} \geq 1 \qquad \forall\, c\in\Cc \]
+        {\footnotesize Elimina esas soluciones fraccionarias sin excluir horarios factibles. No se aplicó, para no alterar el experimento.}
+      \end{alertblock}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Análisis: el desempeño se decide en el nodo raíz}
+  \begin{center}
+    \footnotesize
+    \setlength{\tabcolsep}{5pt}
+    \tabla{tablas/analisis.tex}
+  \end{center}
+  \begin{itemize}\small
+    \item CPLEX no ramifica (0 nodos) en 5 de las 7 instancias no resueltas; Gurobi tampoco en las 3 grandes.
+    \item Sin ramificación, todo depende del nodo raíz (relajación, cortes y heurísticas): ahí Gurobi logra mejores horarios y mejores cotas.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Escalabilidad: desempeño según tamaño y estructura}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \scriptsize
+      \setlength{\tabcolsep}{4pt}
+      \tabla{tablas/evolucion.tex}
+      \fuente{Costo real del mejor horario a los 10 min (piloto) y a 1 h (corrida oficial). Negrita: mejoró con más tiempo.}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{block}{Lectura}
+        \begin{itemize}\footnotesize
+          \item \textbf{Pequeñas con conflictos bajos:} ambos demuestran el óptimo; Gurobi es 1,9 y 23,7 veces más rápido.
+          \item \textbf{comp18}, pequeña pero con conflictos altos, no se resuelve en 1 h: la dificultad depende del tamaño y de la estructura.
+          \item \textbf{Medianas y grandes:} ninguna se resuelve; desde $\approx$40 mil variables ningún solver ramifica.
+          \item Entre 10 min y 1 h, Gurobi mejora en 7 de 7 instancias y CPLEX solo en 4 de 7.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section[Conclusiones]{Limitaciones y conclusiones}
+% =====================================================================
+
+\begin{frame}{Limitaciones del experimento}
+  \begin{alertblock}{Limitaciones}
+    \begin{itemize}\footnotesize
+      \item \textbf{comp20 con Gurobi terminó a los 3.831 s} (+6\,\pct): seguía en el nodo raíz, donde el límite se revisa con menos frecuencia. Lo mismo ocurrió en el piloto (comp04: 669 s; comp07: 602 s), con la carga del servidor normal.
+      \item \textbf{Corridas en paralelo:} 3 simultáneas (24 de 80 hilos) en un servidor compartido, con carga entre 10 y 28. Afecta los tiempos absolutos, pero no explica diferencias de uno o más órdenes de magnitud.
+      \item \textbf{Objetivo sobreestimado (v1):} CPLEX reportó 60.221 (comp10) y 269.444 (comp12) para horarios que cuestan 6.120 y 4.785; por eso se compara también el costo verificado.
+      \item \textbf{Una corrida por instancia y parámetros por defecto:} no se mide la variabilidad ni el efecto de ajustar los solvers.
+    \end{itemize}
+  \end{alertblock}
+  \begin{exampleblock}{¿Cambia la conclusión en comp20? No.}
+    \footnotesize Gurobi es determinista con los mismos parámetros: a los 600 s tenía un horario de costo 459, así que a los 3.600 s su costo estaba entre 170 y 459, al menos 17 veces mejor que CPLEX (7.918).
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Conclusiones}
+  \begin{block}{Conclusiones}
+    \begin{enumerate}\small
+      \item \textbf{Modelo PLEM correcto y validado:} los 18 horarios son factibles según un verificador independiente, y en comp01 y comp11 ambos solvers demuestran el óptimo (5 y 0).
+      \item \textbf{Gurobi domina a CPLEX en este modelo:} demuestra el óptimo 1,9 y 23,7 veces más rápido, encuentra horarios entre 1,2 y 46,6 veces más baratos y obtiene mejores cotas en todas las instancias no resueltas.
+      \item \textbf{La formulación monolítica no escala:} ninguna instancia mediana o grande se resuelve en 1 h y, desde $\approx$40 mil variables, ningún solver ramifica.
+    \end{enumerate}
+  \end{block}
+  \begin{exampleblock}{Trabajo futuro}
+    \small Desigualdad válida $\sum_r v_{cr}\geq 1$, descomposición en dos etapas (Lach y Lübbecke, 2012), solución inicial heurística e instancias de la ITC-2019 (Müller et al., 2018).
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Referencias}
+  \scriptsize
+  \setlength{\parindent}{0pt}
+  \setlength{\parskip}{0.35em}
+  \refapa{Carter, M. W., y Tovey, C. A. (1992). When is the classroom assignment problem hard? \textit{Operations Research, 40}(1, supl.~1), S28--S39.}
+  \refapa{Ceschia, S., Di Gaspero, L., y Schaerf, A. (2023). Educational timetabling: Problems, benchmarks, and state-of-the-art results. \textit{European Journal of Operational Research, 308}(1), 1--18.}
+  \refapa{Daskalaki, S., Birbas, T., y Housos, E. (2004). An integer programming formulation for a case study in university timetabling. \textit{European Journal of Operational Research, 153}(1), 117--135.}
+  \refapa{Di Gaspero, L., McCollum, B., y Schaerf, A. (2007). \textit{The second International Timetabling Competition (ITC-2007): Curriculum-based course timetabling (Track 3)} (Informe técnico QUB/IEEE/Tech/ITC2007/CurriculumCTT/v1.0). Queen's University Belfast.}
+  \refapa{Gurobi Optimization, LLC. (2025). \textit{Gurobi Optimizer reference manual} (versión 13.0). \url{https://docs.gurobi.com}}
+  \refapa{IBM. (s.f.). \textit{IBM ILOG CPLEX Optimization Studio} (versión 22.2) [Software]. \url{https://www.ibm.com/products/ilog-cplex-optimization-studio}}
+  \refapa{Lach, G., y Lübbecke, M. E. (2012). Curriculum based course timetabling: New solutions to Udine benchmark instances. \textit{Annals of Operations Research, 194}(1), 255--272.}
+  \refapa{Müller, T., Rudová, H., y Müllerová, Z. (2018). University course timetabling and International Timetabling Competition 2019. En \textit{Proceedings of the 12th International Conference on the Practice and Theory of Automated Timetabling (PATAT-2018)} (pp. 5--31).}
+\end{frame}
+
+\begin{frame}
+  \vfill
+  \begin{beamercolorbox}[sep=12pt,center,rounded=true,shadow=true]{title}
+    {\usebeamerfont{title}Gracias}\par
+    \vskip0.3em
+    {\usebeamerfont{subtitle}¿Preguntas?\par}
+  \end{beamercolorbox}
+  \vfill
+  \begin{center}
+    \footnotesize Gabriela Escalona \quad Benjamín Villarroel \quad Benjamín Jiménez \quad Alan Ibacache\par
+    \vskip0.4em
+    {\scriptsize Código, instancias y resultados: \url{https://github.com/gescalonaw/Proyecto_Optimizaci-n}}
+  \end{center}
+\end{frame}
+
+% =====================================================================
+%  Anexos (no cuentan en la numeración total)
+% =====================================================================
+\appendix
+
+\begin{frame}{Anexo A: formulación v2, exacta para cualquier solución}
+  \begin{block}{Cotas superiores de las variables auxiliares}
+    \footnotesize
+    Hacen que el objetivo de \emph{cualquier} horario factible (no solo del óptimo) sea su costo real:
+    \begin{align*}
+      y_{cd} &\geq \sum_{r\in\Rr} x_{crt} & &\forall\, c\in\Cc,\ d\in\Dd,\ t\in\Tt_d\\
+      e_{qt} &\leq z_{qt}, \qquad e_{qt}\leq 1 - z_{qs} & &\forall\, q\in\Qq,\ t\in\Tt,\ s\in N(t)\\
+      v_{cr} &\leq \sum_{t\in\Tt} x_{crt} & &\forall\, c\in\Cc,\ r\in\Rr\\
+      w_c &\leq m_c\,u_c, \qquad w_c \leq m_c - \sum_{d\in\Dd} y_{cd} + m_c(1-u_c), \qquad u_c\in\{0,1\} & &\forall\, c\in\Cc
+    \end{align*}
+  \end{block}
+  {\small Mismo óptimo que v1, pero más restricciones y variables. En el piloto de 10 min fue mejor en menos instancias (Anexo B), por lo que las corridas oficiales usan v1.}
+\end{frame}
+
+\begin{frame}{Anexo B: piloto de 10 min, formulación v1 versus v2}
+  \begin{center}
+    \footnotesize
+    \tabla{tablas/v1v2.tex}
+  \end{center}
+  \fuente{Costo real del mejor horario a los 600 s; entre paréntesis, el tiempo hasta demostrar el óptimo. Negrita: mejor versión para cada solver.}
+\end{frame}
+
+\begin{frame}{Anexo C: organización del equipo}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \begin{block}{Roles y responsabilidades}
+        \begin{itemize}\footnotesize
+          \item Alan Ibacache, modelador principal: formulación algebraica y escala del modelo.
+          \item Gabriela Escalona, modeladora secundaria: implementación en Gurobi y CPLEX, verificador y corridas en Chome.
+          \item Benjamín Jiménez, investigador: revisión de la literatura y referencias.
+          \item Benjamín Villarroel, coordinador: comunicación con la docente, análisis de resultados y presentación.
+        \end{itemize}
+        \completar{validar roles y aportes reales}
+      \end{block}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{block}{Método de trabajo}
+        \begin{itemize}\footnotesize
+          \item Plan iterativo de 6 etapas: cada una termina con algo que funciona y se puede mostrar.
+          \item Un repositorio único (GitHub); en el servidor solo se ejecuta.
+          \item Reuniones dos veces por semana; las discrepancias se resuelven por votación.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Anexo D: reproducibilidad}
+  \begin{block}{Cómo repetir los resultados}
+    \begin{itemize}\small
+      \item \textbf{Instancias:} archivos \texttt{.ctt} públicos de la ITC-2007 en \texttt{instancias/itc2007/}; selección en \texttt{instancias/oficiales.txt}.
+      \item \textbf{Corridas oficiales:}\\
+        \texttt{python src/correr.py -{}-lista instancias/oficiales.txt -{}-versiones v1 -{}-tiempo 3600 -{}-hilos 8}
+      \item \textbf{Verificación de un horario:}\\
+        \texttt{python src/verificar.py <instancia.ctt> <solucion.sol>}
+      \item \textbf{Tablas y gráfico de esta presentación:}\\
+        \texttt{python src/tablas\_latex.py}
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\end{document}

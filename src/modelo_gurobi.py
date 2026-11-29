@@ -130,7 +130,10 @@ def resolver(inst, nombre, tiempo, hilos, gap=0.0, solo_duras=False, mostrar=Tru
     t0 = time.time()
     m, x = construir_modelo(inst, nombre, solo_duras, exacto)
     t_modelo = time.time() - t0
-    m.Params.OutputFlag = 1 if mostrar else 0
+    # OutputFlag = 0 apaga TAMBIEN el LogFile (asi quedaron vacios los logs de las corridas por lote);
+    # el log va siempre al archivo y "mostrar" solo decide si ademas sale por pantalla
+    m.Params.OutputFlag = 1
+    m.Params.LogToConsole = 1 if mostrar else 0
     m.Params.TimeLimit = tiempo
     m.Params.Threads = hilos
     m.Params.MIPGap = gap
