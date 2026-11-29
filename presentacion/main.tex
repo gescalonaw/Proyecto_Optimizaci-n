@@ -75,6 +75,27 @@
 \newcommand{\refapa}[1]{\hangindent=1.5em\hangafter=1 #1\par}
 % tabla que se achica sola si no cabe en el ancho
 \newcommand{\tabla}[1]{\adjustbox{max width=\linewidth}{\input{#1}}}
+% dos recuadros lado a lado con la MISMA altura y un espacio entre ellos:
+%   \parcajas{ancho}{tipo izq}{título izq}{contenido izq}{tipo der}{título der}{contenido der}
+% (tipo = block, alertblock o exampleblock; ancho = fracción de \textwidth de cada uno).
+% Mide ambos recuadros y alarga el más corto para que terminen a la misma altura.
+\newsavebox{\medidaizq}\newsavebox{\medidader}
+\newlength{\altoizq}\newlength{\altoder}
+\newcommand{\parcajas}[7]{%
+  \setbox\medidaizq=\vbox{\hsize=#1\textwidth\textwidth=\hsize\linewidth=\hsize\columnwidth=\hsize
+    \begin{#2}{#3}#4\end{#2}}%
+  \setbox\medidader=\vbox{\hsize=#1\textwidth\textwidth=\hsize\linewidth=\hsize\columnwidth=\hsize
+    \begin{#5}{#6}#7\end{#5}}%
+  \setlength{\altoizq}{\dimexpr\ht\medidaizq+\dp\medidaizq\relax}%
+  \setlength{\altoder}{\dimexpr\ht\medidader+\dp\medidader\relax}%
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{#1\textwidth}
+      \begin{#2}{#3}#4\ifdim\altoder>\altoizq\par\vspace*{\dimexpr\altoder-\altoizq\relax}\fi\end{#2}
+    \end{column}
+    \begin{column}{#1\textwidth}
+      \begin{#5}{#6}#7\ifdim\altoizq>\altoder\par\vspace*{\dimexpr\altoizq-\altoder\relax}\fi\end{#5}
+    \end{column}
+  \end{columns}}
 % columnas de texto alineadas a la izquierda (sin espacios estirados)
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
@@ -115,33 +136,26 @@
 % =====================================================================
 
 \begin{frame}{El problema: horarios por plan de estudios (CB-CTT)}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.49\textwidth}
-      \begin{block}{Problema}
-        \small Asignar cada clase semanal de cada curso a un periodo (día $\times$ bloque) y a una sala.
-      \end{block}
-      \begin{block}{Restricciones duras (deben cumplirse)}
-        \begin{itemize}\small
-          \item Todas las clases quedan programadas.
-          \item Una clase por sala y periodo.
-          \item Sin choques de currículo ni de profesor.
-          \item Se respeta la disponibilidad de cada curso.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{exampleblock}{Restricciones blandas (se penalizan)}
-        \small Capacidad de sala, mínimo de días con clase, compacidad del currículo y estabilidad de sala.
-      \end{exampleblock}
-      \begin{alertblock}{¿Por qué un PLEM y solvers comerciales?}
-        \begin{itemize}\small
-          \item Contiene el coloreo de grafos: es NP-difícil.
-          \item La instancia más grande tiene 57.491 variables y 60.760 restricciones.
-          \item El MIPGap certifica la distancia al óptimo; una planilla no.
-        \end{itemize}
-      \end{alertblock}
-    \end{column}
-  \end{columns}
+  \parcajas{0.48}
+    {block}{Problema}{%
+      \small Asignar cada clase semanal de cada curso a un periodo (día $\times$ bloque) y a una sala.}
+    {exampleblock}{Restricciones blandas (se penalizan)}{%
+      \small Capacidad de sala, mínimo de días con clase, compacidad del currículo y estabilidad de sala.}
+  \vspace{0.3em}
+  \parcajas{0.48}
+    {block}{Restricciones duras (obligatorias)}{%
+      \begin{itemize}\small
+        \item Todas las clases quedan programadas.
+        \item Una clase por sala y periodo.
+        \item Sin choques de currículo ni de profesor.
+        \item Se respeta la disponibilidad.
+      \end{itemize}}
+    {alertblock}{¿Por qué PLEM y solvers comerciales?}{%
+      \begin{itemize}\small
+        \item Contiene el coloreo de grafos: es NP-difícil.
+        \item Hasta 57.491 variables y 60.760 restricciones.
+        \item El MIPGap certifica la distancia al óptimo.
+      \end{itemize}}
 \end{frame}
 
 \begin{frame}{Cambios respecto de la presentación inicial}
@@ -179,54 +193,41 @@
 % =====================================================================
 
 \begin{frame}{Modelo: conjuntos y parámetros}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.53\textwidth}
-      \begin{block}{Conjuntos}
-        \begin{itemize}\small
-          \item $\Cc$: cursos; \ $\Rr$: salas; \ $\Dd$: días.
-          \item $\Tt$: periodos $t=(d,p)$; \ $\Tt_d \subseteq \Tt$: periodos del día $d$.
-          \item $N(t)$: periodos adyacentes a $t$ en el mismo día.
-          \item $\Qq$: currículos; \ $\Cc_q \subseteq \Cc$: cursos del currículo $q$.
-          \item $\Gg$: grupos que no pueden coincidir: cada $\Cc_q$ y los cursos de cada profesor.
-          \item $\Aa \subseteq \Cc\times\Rr\times\Tt$: ternas $(c,r,t)$ con $c$ disponible en $t$.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{block}{Parámetros}
-        \begin{itemize}\small
-          \item $l_c$: clases semanales del curso $c$.
-          \item $m_c$: mínimo de días con clase de $c$.
-          \item $s_c$: alumnos del curso $c$.
-          \item $k_r$: capacidad de la sala $r$.
-          \item $\sigma_{cr} = \max\{0,\ s_c - k_r\}$: alumnos sin asiento si $c$ usa $r$.
-          \item Pesos ITC-2007: $\omega^{\text{cap}}=1$, $\omega^{\text{días}}=5$, $\omega^{\text{comp}}=2$, $\omega^{\text{est}}=1$.
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
+  \parcajas{0.48}
+    {block}{Conjuntos}{%
+      \begin{itemize}\small
+        \item $\Cc$: cursos; \ $\Rr$: salas; \ $\Dd$: días.
+        \item $\Tt$: periodos $t=(d,p)$; \ $\Tt_d \subseteq \Tt$: periodos del día $d$.
+        \item $N(t)$: periodos adyacentes a $t$ en el mismo día.
+        \item $\Qq$: currículos; \ $\Cc_q \subseteq \Cc$: cursos del currículo $q$.
+        \item $\Gg$: grupos que no pueden coincidir: cada $\Cc_q$ y los cursos de cada profesor.
+        \item $\Aa \subseteq \Cc\times\Rr\times\Tt$: ternas $(c,r,t)$ con $c$ disponible en $t$.
+      \end{itemize}}
+    {block}{Parámetros}{%
+      \begin{itemize}\small
+        \item $l_c$: clases semanales del curso $c$.
+        \item $m_c$: mínimo de días con clase de $c$.
+        \item $s_c$: alumnos del curso $c$.
+        \item $k_r$: capacidad de la sala $r$.
+        \item $\sigma_{cr} = \max\{0,\ s_c - k_r\}$: alumnos sin asiento si $c$ usa $r$.
+        \item Pesos ITC-2007: $\omega^{\text{cap}}=1$, $\omega^{\text{días}}=5$, $\omega^{\text{comp}}=2$, $\omega^{\text{est}}=1$.
+      \end{itemize}}
 \end{frame}
 
 \begin{frame}{Modelo: variables de decisión}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.55\textwidth}
-      \begin{block}{Variables binarias}
-        \begin{itemize}\small
-          \item $x_{crt}=1$ si una clase de $c$ se dicta en la sala $r$ en el periodo $t$, con $(c,r,t)\in\Aa$.
-          \item $y_{cd}=1$ si el curso $c$ tiene clase el día $d$.
-          \item $v_{cr}=1$ si el curso $c$ usa la sala $r$.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.42\textwidth}
-      \begin{block}{Variables continuas}
-        \begin{itemize}\small
-          \item $w_c\geq 0$: días que le faltan a $c$ para llegar a $m_c$.
-          \item $e_{qt}\geq 0$: clase aislada del currículo $q$ en $t$.
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
+  \parcajas{0.48}
+    {block}{Variables binarias}{%
+      \begin{itemize}\small
+        \item $x_{crt}=1$ si una clase de $c$ se dicta en la sala $r$ en el periodo $t$, con $(c,r,t)\in\Aa$.
+        \item $y_{cd}=1$ si el curso $c$ tiene clase el día $d$.
+        \item $v_{cr}=1$ si el curso $c$ usa la sala $r$.
+      \end{itemize}}
+    {block}{Variables continuas}{%
+      \begin{itemize}\small
+        \item $w_c\geq 0$: días que le faltan a $c$ para llegar a $m_c$.
+        \item $e_{qt}\geq 0$: clase aislada del currículo $q$ en $t$.
+      \end{itemize}}
+  \vspace{0.3em}
   \begin{exampleblock}{Expresión auxiliar: clases del currículo $q$ en el periodo $t$}
     \[ z_{qt} = \sum_{c\in\Cc_q}\sum_{r\in\Rr} x_{crt} \in \{0,1\} \quad \text{por (R4).} \]
   \end{exampleblock}
@@ -256,27 +257,21 @@
 \begin{frame}{Modelo: restricciones blandas y naturaleza del modelo}
   \begin{block}{Restricciones blandas (linealizadas)}
     \small
-    \vspace{-1.2em}
+    \setlength{\jot}{1pt}% filas de la ecuación más juntas
+    \vspace{-1.4em}
     \begin{align*}
       y_{cd} &\leq \sum_{t\in\Tt_d}\sum_{r\in\Rr} x_{crt} & &\forall\, c\in\Cc,\ d\in\Dd & &\text{\footnotesize días con clase} \tag{R5}\\
       w_c &\geq m_c - \sum_{d\in\Dd} y_{cd} & &\forall\, c\in\Cc & &\text{\footnotesize días faltantes} \tag{R6}\\
       e_{qt} &\geq z_{qt} - \sum_{s\in N(t)} z_{qs} & &\forall\, q\in\Qq,\ t\in\Tt & &\text{\footnotesize clase aislada} \tag{R7}\\
       x_{crt} &\leq v_{cr} & &\forall\, (c,r,t)\in\Aa & &\text{\footnotesize salas usadas} \tag{R8}
     \end{align*}
-    \vspace{-0.6em}
+    \vspace{-1.4em}
   \end{block}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.49\textwidth}
-      \begin{exampleblock}{Exactitud en el óptimo}
-        \footnotesize Como se minimiza, cada auxiliar toma su valor real: días faltantes, clases aisladas y salas adicionales.
-      \end{exampleblock}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{alertblock}{Naturaleza: PLEM}
-        \footnotesize $x,y,v\in\{0,1\}$; $w,e\geq 0$ continuas (enteras en el óptimo). Entre 5.862 y 57.491 variables.
-      \end{alertblock}
-    \end{column}
-  \end{columns}
+  \parcajas{0.48}
+    {exampleblock}{Exactitud en el óptimo}{%
+      \footnotesize En el óptimo, cada auxiliar vale su costo real (días, clases aisladas, salas).}
+    {alertblock}{Naturaleza: PLEM}{%
+      \footnotesize $x,y,v\in\{0,1\}$; $w,e\geq 0$ continuas (enteras en el óptimo). Entre 5.862 y 57.491 variables.}
 \end{frame}
 
 \begin{frame}{Supuestos del modelo y su impacto en la validez}
@@ -311,26 +306,20 @@
 \end{frame}
 
 \begin{frame}{Protocolo experimental}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.49\textwidth}
-      \begin{block}{Entorno}
-        \begin{itemize}\footnotesize
-          \item Servidor Chome (UdeC): Intel Xeon Gold 5320T, 2,3 GHz, 40 núcleos / 80 hilos, 251 GB de RAM, Debian 11.
-          \item Python 3.12, Gurobi 13.0.3 (Gurobi Optimization, LLC, 2025) y CPLEX 22.2 (IBM, s.f.), licencia académica.
-          \item Ambos solvers reciben el mismo modelo, construido desde un único módulo.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \begin{block}{Parámetros y métricas}
-        \begin{itemize}\footnotesize
-          \item Límite de 3.600 s, 8 hilos y MIPGap objetivo 0 (demostrar optimalidad); el resto, por defecto.
-          \item Métricas reportadas por el solver: tiempo, mejor objetivo (incumbente) y MIPGap.
-          \item Formulación v1, elegida en un piloto de 10 min (Anexos A y B).
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
+  \parcajas{0.48}
+    {block}{Entorno}{%
+      \begin{itemize}\footnotesize
+        \item Servidor Chome (UdeC): Intel Xeon Gold 5320T, 2,3 GHz, 40 núcleos / 80 hilos, 251 GB de RAM, Debian 11.
+        \item Python 3.12, Gurobi 13.0.3 (Gurobi Optimization, LLC, 2025) y CPLEX 22.2 (IBM, s.f.), licencia académica.
+        \item Ambos solvers reciben el mismo modelo, construido desde un único módulo.
+      \end{itemize}}
+    {block}{Parámetros y métricas}{%
+      \begin{itemize}\footnotesize
+        \item Límite de 3.600 s, 8 hilos y MIPGap objetivo 0 (demostrar optimalidad); el resto, por defecto.
+        \item Métricas reportadas por el solver: tiempo, mejor objetivo (incumbente) y MIPGap.
+        \item Formulación v1, elegida en un piloto de 10 min (Anexos A y B).
+      \end{itemize}}
+  \vspace{0.3em}
   \begin{exampleblock}{Validación independiente del solver}
     \small Un verificador propio recalcula las restricciones duras y el costo de cada horario: 0 violaciones duras en las 18 corridas oficiales.
   \end{exampleblock}
@@ -359,26 +348,19 @@
 \end{frame}
 
 \begin{frame}{MIPGap sobre 100\,\pct: cotas negativas}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.53\textwidth}
-      \begin{block}{¿Por qué ocurre?}
-        \begin{itemize}\small
-          \item $\text{MIPGap} = \dfrac{\text{obj}-\text{cota}}{\text{obj}}$: si la cota es negativa, supera el 100\,\pct. Ocurre en 6 de 18 corridas (comp10, comp20 y comp07, en ambos solvers).
-          \item En la relajación lineal, (R8) solo exige $v_{cr}\geq x_{crt}$: con $x$ fraccionario, $\sum_r v_{cr}<1$ y el término de estabilidad queda negativo.
-          \item La cota de Gurobi es mayor que la de CPLEX en las 7 instancias no resueltas.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \begin{exampleblock}{Ejemplo: comp07 con Gurobi}
-        \[ \text{MIPGap} = \frac{120-(-59)}{120} = 149{,}2\,\pct \]
-      \end{exampleblock}
-      \begin{alertblock}{Mejora propuesta: desigualdad válida}
-        \[ \sum_{r\in\Rr} v_{cr} \geq 1 \qquad \forall\, c\in\Cc \]
-        {\footnotesize Elimina esas soluciones fraccionarias sin excluir horarios factibles. No se aplicó, para no alterar el experimento.}
-      \end{alertblock}
-    \end{column}
-  \end{columns}
+  \parcajas{0.48}
+    {block}{¿Por qué ocurre?}{%
+      \begin{itemize}\footnotesize
+        \item MIPGap $=(\text{obj}-\text{cota})/\text{obj}$: si la cota es negativa, supera el 100\,\pct. Ocurre en 6 de 18 corridas (comp10, comp20 y comp07, en ambos solvers).
+        \item En la relajación lineal, (R8) solo exige $v_{cr}\geq x_{crt}$: con $x$ fraccionario, $\sum_r v_{cr}<1$ y el término de estabilidad queda negativo.
+      \end{itemize}}
+    {exampleblock}{Ejemplo: comp07 con Gurobi}{%
+      \[ \text{MIPGap} = \frac{120-(-59)}{120} = 149{,}2\,\pct \]
+      \footnotesize Aun negativa, la cota de Gurobi ($-59$) es mayor que la de CPLEX ($-78{,}8$), como en las 7 instancias no resueltas.}
+  \vspace{0.3em}
+  \begin{alertblock}{Mejora propuesta: desigualdad válida \ $\sum_{r\in\Rr} v_{cr} \geq 1 \ \ \forall\, c\in\Cc$}
+    \footnotesize Todo curso usa al menos una sala: elimina esas soluciones fraccionarias sin excluir horarios factibles. No se aplicó, para no alterar el experimento.
+  \end{alertblock}
 \end{frame}
 
 \begin{frame}{Análisis: el desempeño se decide en el nodo raíz}
@@ -503,28 +485,21 @@
 \end{frame}
 
 \begin{frame}{Anexo C: organización del equipo}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.55\textwidth}
-      \begin{block}{Roles y responsabilidades}
-        \begin{itemize}\footnotesize
-          \item Alan Ibacache, modelador principal: formulación algebraica y escala del modelo.
-          \item Gabriela Escalona, modeladora secundaria: implementación en Gurobi y CPLEX, verificador y corridas en Chome.
-          \item Benjamín Jiménez, investigador: revisión de la literatura y referencias.
-          \item Benjamín Villarroel, coordinador: comunicación con la docente, análisis de resultados y presentación.
-        \end{itemize}
-        \completar{validar roles y aportes reales}
-      \end{block}
-    \end{column}
-    \begin{column}{0.42\textwidth}
-      \begin{block}{Método de trabajo}
-        \begin{itemize}\footnotesize
-          \item Plan iterativo de 6 etapas: cada una termina con algo que funciona y se puede mostrar.
-          \item Un repositorio único (GitHub); en el servidor solo se ejecuta.
-          \item Reuniones dos veces por semana; las discrepancias se resuelven por votación.
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
+  \parcajas{0.48}
+    {block}{Roles y responsabilidades}{%
+      \begin{itemize}\footnotesize
+        \item Alan Ibacache, modelador principal: formulación algebraica y escala del modelo.
+        \item Gabriela Escalona, modeladora secundaria: implementación en Gurobi y CPLEX, verificador y corridas en Chome.
+        \item Benjamín Jiménez, investigador: revisión de la literatura y referencias.
+        \item Benjamín Villarroel, coordinador: comunicación con la docente, análisis de resultados y presentación.
+      \end{itemize}
+      {\footnotesize\completar{validar roles y aportes reales}}}
+    {block}{Método de trabajo}{%
+      \begin{itemize}\footnotesize
+        \item Plan iterativo de 6 etapas: cada una termina con algo que funciona y se puede mostrar.
+        \item Un repositorio único (GitHub); en el servidor solo se ejecuta.
+        \item Reuniones dos veces por semana; las discrepancias se resuelven por votación.
+      \end{itemize}}
 \end{frame}
 
 \begin{frame}{Anexo D: reproducibilidad}
