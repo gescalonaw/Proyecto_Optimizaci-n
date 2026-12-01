@@ -127,10 +127,6 @@
   \titlepage
 \end{frame}
 
-\begin{frame}{Contenido}
-  \tableofcontents
-\end{frame}
-
 % =====================================================================
 \section[Problema]{Problema y ajustes desde la presentación inicial}
 % =====================================================================
@@ -169,22 +165,7 @@
     Literatura & Ceschia et al.\ (2023) sin citar & Todas citadas; se agregan los \textit{software} & Consistencia APA \\ \hline
     Servidor & Luthier & Chome (Xeon Gold 5320T) & Indicación del administrador \\ \hline
     Organización & Cronograma por semanas & Plan iterativo con entregables (Anexo C) & Llegar con resultados \\ \hline
-    Retroalimentación & \completar{comentario} & \completar{cambio realizado} & \completar{motivo} \\ \hline
-  \end{tabularx}
-\end{frame}
-
-\begin{frame}{Literatura relevante}
-  \footnotesize
-  \renewcommand{\arraystretch}{1.25}
-  \begin{tabularx}{\textwidth}{|L{3.4cm}|Y|Y|}
-    \hline
-    \textbf{Trabajo} & \textbf{Aporte} & \textbf{Uso en este proyecto} \\ \hline
-    Carter y Tovey (1992) & NP-completa con clases de varios bloques en una misma sala & Justifica la dificultad; aquí cada clase ocupa un periodo \\ \hline
-    Daskalaki et al.\ (2004) & PLE binaria: choques como restricciones, preferencias como costos & Duras como restricciones y blandas como penalizaciones \\ \hline
-    Di Gaspero et al.\ (2007) & Define el CB-CTT y publica instancias de referencia & Fuente de las instancias y de los pesos de penalización \\ \hline
-    Lach y Lübbecke (2012) & Descomposición en dos etapas: primero periodos, luego salas & Contraste: aquí se resuelve el modelo completo \\ \hline
-    Ceschia et al.\ (2023) & Estado del arte en \textit{timetabling} educacional & Marco para interpretar los resultados \\ \hline
-    Müller et al.\ (2018) & ITC-2019: instancias reales de mayor tamaño & Trabajo futuro \\ \hline
+    Retroalimentación & Sugerencia docente: usar instancias cercanas (caso UdeC) & Se mantienen las instancias reales de la ITC-2007 (Udine) & Evitar solapamiento con otro equipo (UdeC) y mantener datos públicos \\ \hline
   \end{tabularx}
 \end{frame}
 
@@ -335,7 +316,7 @@
     \setlength{\tabcolsep}{5pt}
     \tabla{tablas/resultados.tex}
   \end{center}
-  \fuente{Negrita: mejor resultado de la instancia (menor tiempo si ambos demuestran el óptimo; si no, menor costo real del horario). \textsuperscript{\dag}\,Objetivo reportado mayor que el costo real del horario: 6.120 en comp10 y 4.785 en comp12. \textsuperscript{\ddag}\,Terminó a los 3.831 s (ver limitaciones).}
+  \fuente{MIPGap reportado por el solver, (obj $-$ cota)/obj; supera 100\,\pct{} cuando la cota es negativa. Negrita: mejor resultado de la instancia (menor tiempo si ambos demuestran el óptimo; si no, menor costo real del horario). \textsuperscript{\dag}\,Objetivo reportado mayor que el costo real del horario: 6.120 en comp10 y 4.785 en comp12. \textsuperscript{\ddag}\,Terminó a los 3.831 s (ver limitaciones).}
 \end{frame}
 
 \begin{frame}{Calidad de la solución: costo real del mejor horario en 1 h}
@@ -377,20 +358,16 @@
 
 \begin{frame}{Escalabilidad: desempeño según tamaño y estructura}
   \begin{columns}[c,onlytextwidth]
-    \begin{column}{0.52\textwidth}
-      \centering
-      \scriptsize
-      \setlength{\tabcolsep}{4pt}
-      \tabla{tablas/evolucion.tex}
-      \fuente{Costo real del mejor horario a los 10 min (piloto) y a 1 h (corrida oficial). Negrita: mejoró con más tiempo.}
+    \begin{column}{0.55\textwidth}
+      \includegraphics[width=\linewidth]{figuras/escalabilidad.png}
+      \fuente{MIPGap reportado por cada solver a 1 h (8 hilos, formulación v1). Sobre 100\,\pct{}, la cota del solver es negativa.}
     \end{column}
-    \begin{column}{0.45\textwidth}
+    \begin{column}{0.42\textwidth}
       \begin{block}{Lectura}
         \begin{itemize}\footnotesize
-          \item \textbf{Pequeñas con conflictos bajos:} ambos demuestran el óptimo; Gurobi es 1,9 y 23,7 veces más rápido.
-          \item \textbf{comp18}, pequeña pero con conflictos altos, no se resuelve en 1 h: la dificultad depende del tamaño y de la estructura.
-          \item \textbf{Medianas y grandes:} ninguna se resuelve; desde $\approx$40 mil variables ningún solver ramifica.
-          \item Entre 10 min y 1 h, Gurobi mejora en 7 de 7 instancias y CPLEX solo en 4 de 7.
+          \item Hasta $\approx$7 mil variables, ambos demuestran el óptimo (comp01 y comp11).
+          \item Desde $\approx$12 mil, ninguno cierra el gap en 1 h; en Gurobi pasa de 25--80\,\pct{} a 112--149\,\pct{}.
+          \item El tamaño no lo explica todo: comp04 (31.743 variables) termina con menos gap que comp18 (12.506), que tiene conflictos altos.
         \end{itemize}
       \end{block}
     \end{column}
@@ -419,7 +396,7 @@
   \begin{block}{Conclusiones}
     \begin{enumerate}\small
       \item \textbf{Modelo PLEM correcto y validado:} los 18 horarios son factibles según un verificador independiente, y en comp01 y comp11 ambos solvers demuestran el óptimo (5 y 0).
-      \item \textbf{Gurobi domina a CPLEX en este modelo:} demuestra el óptimo 1,9 y 23,7 veces más rápido, encuentra horarios entre 1,2 y 46,6 veces más baratos y obtiene mejores cotas en todas las instancias no resueltas.
+      \item \textbf{Gurobi domina a CPLEX en este modelo:} demuestra el óptimo 1,9 y 23,6 veces más rápido, encuentra horarios entre 1,2 y 46,6 veces más baratos y obtiene mejores cotas en todas las instancias no resueltas.
       \item \textbf{La formulación monolítica no escala:} ninguna instancia mediana o grande se resuelve en 1 h y, desde $\approx$40 mil variables, ningún solver ramifica.
     \end{enumerate}
   \end{block}
@@ -492,8 +469,7 @@
         \item Gabriela Escalona, modeladora secundaria: implementación en Gurobi y CPLEX, verificador y corridas en Chome.
         \item Benjamín Jiménez, investigador: revisión de la literatura y referencias.
         \item Benjamín Villarroel, coordinador: comunicación con la docente, análisis de resultados y presentación.
-      \end{itemize}
-      {\footnotesize\completar{validar roles y aportes reales}}}
+      \end{itemize}}
     {block}{Método de trabajo}{%
       \begin{itemize}\footnotesize
         \item Plan iterativo de 6 etapas: cada una termina con algo que funciona y se puede mostrar.
@@ -514,6 +490,46 @@
         \texttt{python src/tablas\_latex.py}
     \end{itemize}
   \end{block}
+\end{frame}
+
+\begin{frame}{Anexo E: literatura relevante}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{|L{3.4cm}|Y|Y|}
+    \hline
+    \textbf{Trabajo} & \textbf{Aporte} & \textbf{Uso en este proyecto} \\ \hline
+    Carter y Tovey (1992) & NP-completa con clases de varios bloques en una misma sala & Justifica la dificultad; aquí cada clase ocupa un periodo \\ \hline
+    Daskalaki et al.\ (2004) & PLE binaria: choques como restricciones, preferencias como costos & Duras como restricciones y blandas como penalizaciones \\ \hline
+    Di Gaspero et al.\ (2007) & Define el CB-CTT y publica instancias de referencia & Fuente de las instancias y de los pesos de penalización \\ \hline
+    Lach y Lübbecke (2012) & Descomposición en dos etapas: primero periodos, luego salas & Contraste: aquí se resuelve el modelo completo \\ \hline
+    Ceschia et al.\ (2023) & Estado del arte en \textit{timetabling} educacional & Marco para interpretar los resultados \\ \hline
+    Müller et al.\ (2018) & ITC-2019: instancias reales de mayor tamaño & Trabajo futuro \\ \hline
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}{Anexo F: costo real a los 10 min y a 1 h}
+  \begin{center}
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \tabla{tablas/evolucion.tex}
+  \end{center}
+  \fuente{Costo real del mejor horario a los 10 min (piloto) y a 1 h (corrida oficial). Negrita: mejoró con más tiempo. Entre 10 min y 1 h, Gurobi mejora en 7 de 7 instancias y CPLEX solo en 4 de 7.}
+\end{frame}
+
+\begin{frame}{Anexo G: tamaño del modelo (formulación v1)}
+  \begin{center}
+    \footnotesize
+    \tabla{tablas/tamano.tex}
+  \end{center}
+  \fuente{Tamaño de la formulación v1 calculado por src/resumen_instancias.py.}
+\end{frame}
+
+\begin{frame}{Anexo H: comparación con la mejor solución conocida}
+  \begin{center}
+    \footnotesize
+    \tabla{tablas/literatura.tex}
+  \end{center}
+  \fuente{Mejor conocida: cota inferior y mejor solución publicadas por Ceschia et al.\ (2023), Tabla 13 de la versión preprint (arXiv:2201.07525). \textit{Veces}: costo a 1 h dividido por la mejor conocida; (ópt.): cota inferior publicada igual a la mejor solución publicada.}
 \end{frame}
 
 \end{document}
