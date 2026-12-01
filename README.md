@@ -83,15 +83,17 @@ Más detalles del servidor (hardware, cómo quedó instalado, arreglo de CPLEX):
 - `presentacion/main.tex`: Beamer (tema Warsaw). Para verla en Overleaf, subir la carpeta `presentacion/` completa (`main.tex` y `tablas/`) y compilar con **pdfLaTeX**.
 - Las tablas y el gráfico de `presentacion/tablas/` no se editan a mano: se generan con `python src/tablas_latex.py`, que lee `resultados/tabla.csv` (se trae desde Chome con `scp`). Sin `tabla.csv` solo escribe `instancias.tex` y `tamano.tex`.
 - `presentacion/figuras/escalabilidad.png` se genera con `python src/grafico_escalabilidad.py` (también lee `tabla.csv`).
-- Lo que falta completar está marcado en rojo con `\completar{...}`: comentario de la profesora (diapositiva de cambios), roles reales (Anexo C) y la fecha en `\fecha`.
+- La versión final entregada se terminó en Overleaf a partir de este `main.tex`: sin los anexos de la v2 (A y B de este archivo) y con los demás anexos renombrados de la A a la F.
 - `presentacion/guion.md`: quién presenta cada diapositiva, tiempos y banco de preguntas probables.
 
 ## Versiones del modelo
 
-- **v1 (base):** las variables auxiliares de las penalizaciones solo tienen cota inferior. Es la que se usa en las corridas oficiales: fue más rápida en la prueba de 10 min, sobre todo con CPLEX.
-- **v2 (exacta):** agrega cotas superiores para que el objetivo de cualquier solución sea su costo real.
+- **v1 (base):** las variables auxiliares de las penalizaciones solo tienen cota inferior. Es la formulación de la presentación y la de **todas** las corridas oficiales.
+- **v2 (descartada):** agrega cotas superiores para que el objetivo de cualquier solución sea su costo real, pero tiene un error: la cota `w[c] <= mnd - n_c + mnd * (1 - u[c])` impide que un curso tenga clases en más de 2·`min_dias` días distintos, así que elimina horarios válidos y su óptimo puede ser peor que el de v1. Por eso no se usa, y sus resultados del piloto de 10 min no son comparables.
 
-Ambas tienen el mismo óptimo. Con v1, una solución no óptima puede reportar un objetivo mayor que su costo real (`verif_ok = SOBREESTIMA`); por eso los resultados se comparan siempre con el costo que mide `verificar.py`.
+Con v1, una solución no óptima puede reportar un objetivo mayor que su costo real (`verif_ok = SOBREESTIMA`); por eso los resultados se comparan siempre con el costo que mide `verificar.py`.
+
+**Ojo:** en este repositorio el valor por defecto de `--version` (y de `--versiones` en `correr.py`) sigue siendo `v2`. Hay que pasar siempre `v1`, como en los comandos de abajo. El código de la entrega final ya trae solo la v1 y no tiene esas opciones.
 
 ## Uso en un PC
 
@@ -99,7 +101,7 @@ Ambas tienen el mismo óptimo. Con v1, una solución no óptima puede reportar u
     python src/modelo_cplex.py  instancias/itc2007/comp01.ctt --tiempo 60 --hilos 4 --version v1
     python src/verificar.py instancias/itc2007/comp01.ctt resultados/soluciones/comp01_gurobi.sol
 
-- `--tiempo` límite en segundos, `--hilos` threads (el MISMO en ambos solvers), `--gap` MIPGap relativo (0 por defecto), `--version` v1 o v2 (v2 por defecto), `--solo-duras` sin restricciones blandas.
+- `--tiempo` límite en segundos, `--hilos` threads (el MISMO en ambos solvers), `--gap` MIPGap relativo (0 por defecto), `--version` v1 o v2 (v2 por defecto; usar siempre v1), `--solo-duras` sin restricciones blandas.
 
 Corridas por lote (en Chome, dentro de tmux):
 
@@ -129,4 +131,4 @@ Para ver resultados no hace falta nada de esto: basta con entrar a Chome.
 - [x] Iteración 2: restricciones blandas + modelo CPLEX
 - [x] Iteración 3: `correr.py`, `comparar.py` y piloto en Chome
 - [x] Iteración 4: 9 instancias oficiales; corridas de 1 h terminadas
-- [ ] Iteración 5: análisis, supuestos y limitaciones, presentación
+- [x] Iteración 5: análisis, supuestos y limitaciones, presentación
