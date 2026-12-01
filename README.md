@@ -1,6 +1,6 @@
-# Asignación óptima de horarios y salas mediante PLE
+# Asignación óptima de horarios y salas mediante PLEM
 
-Proyecto de Optimización (UdeC, 2026-2). Se modela el problema de horarios por plan de estudios (CB-CTT, ITC-2007 track 3) como un PLE, se resuelve con **Gurobi** y **CPLEX** y se comparan tiempo, MIPGap y mejor solución con un límite de 1 h por instancia en el servidor **Chome**.
+Proyecto de Optimización (UdeC, 2026-2). Se modela el problema de horarios por plan de estudios (CB-CTT, ITC-2007 track 3) como un PLEM (binarias x, y, v; continuas w, e), se resuelve con **Gurobi** y **CPLEX** y se comparan tiempo, MIPGap y mejor solución con un límite de 1 h por instancia en el servidor **Chome**.
 
 ## Entrar al servidor y ver las corridas
 
@@ -37,7 +37,7 @@ Siempre usar `-r` para mirar: sin eso, un `Ctrl+C` por error mata la corrida. Si
     python src/comparar.py --tiempo 3600     # tabla Gurobi vs CPLEX de las corridas de 1 h
     python src/graficos.py                   # genera las figuras en resultados/figuras/
 
-`comparar.py` muestra solo las corridas que ya terminaron, así que se puede correr en cualquier momento. Para la prueba de 10 min: `--tiempo 600`. El "costo" es el costo real del horario medido por `verificar.py`, y el gap usa la cota del solver recortada en 0 (`*` = la cota era negativa).
+`comparar.py` muestra solo las corridas que ya terminaron, así que se puede correr en cualquier momento. Para la prueba de 10 min: `--tiempo 600`. El "costo" es el costo real del horario medido por `verificar.py`, y el gap usa la cota del solver recortada en 0 (`*` = la cota era negativa). Ojo: la **presentación** reporta el MIPGap tal como lo entrega el solver (`gap_pct` de `tabla.csv`, sin recortar), que es lo que pide la pauta; por eso ahí aparecen valores sobre 100 % cuando la cota es negativa.
 
 ### 5. Traer los resultados al PC
 
@@ -60,10 +60,11 @@ Más detalles del servidor (hardware, cómo quedó instalado, arreglo de CPLEX):
 
     instancias/itc2007/       comp01–comp21 + toy/toytoy (fuente: github.com/Docheinstein/itc2007-cct)
     instancias/oficiales.txt  las 9 instancias de las corridas oficiales y por qué (3 por característica)
-    instancias/resumen.csv    características de cada instancia (python src/resumen_instancias.py)
+    instancias/resumen.csv    características y tamaño del modelo v1 de cada instancia (python src/resumen_instancias.py)
+    instancias/mejores_conocidas.csv  cotas publicadas de la ITC-2007 (Ceschia et al., 2023, Tabla 13 de arXiv:2201.07525)
     src/leer_ctt.py           lector de archivos .ctt
     src/comun.py              conjuntos, índices, pesos y versiones del modelo (v1 / v2)
-    src/modelo_gurobi.py      modelo PLE (duras + blandas) en Gurobi; formulación comentada al inicio
+    src/modelo_gurobi.py      modelo PLEM (duras + blandas) en Gurobi; formulación comentada al inicio
     src/modelo_cplex.py       el mismo modelo en CPLEX (docplex)
     src/verificar.py          revisa una solución sin usar el solver: violaciones duras y costo real
     src/prueba_licencias.py   prueba que ambos solvers tengan licencia completa
@@ -71,6 +72,7 @@ Más detalles del servidor (hardware, cómo quedó instalado, arreglo de CPLEX):
     src/comparar.py           tabla Gurobi vs CPLEX por instancia (resultados/comparacion.csv)
     src/graficos.py           figuras de costo, gap y tiempo (resultados/figuras/)
     src/tablas_latex.py       tablas y gráfico de la presentación (presentacion/tablas/) desde resultados/tabla.csv
+    src/grafico_escalabilidad.py  MIPGap a 1 h vs tamaño del modelo (presentacion/figuras/escalabilidad.png)
     presentacion/             presentación final en Beamer (main.tex + tablas/) y guion.md
     resultados/               tabla, soluciones, logs y figuras; los .csv no se suben al repo
     chome/                    guía del servidor y script para ver su hardware
@@ -79,7 +81,8 @@ Más detalles del servidor (hardware, cómo quedó instalado, arreglo de CPLEX):
 ## Presentación final
 
 - `presentacion/main.tex`: Beamer (tema Warsaw). Para verla en Overleaf, subir la carpeta `presentacion/` completa (`main.tex` y `tablas/`) y compilar con **pdfLaTeX**.
-- Las tablas y el gráfico de `presentacion/tablas/` no se editan a mano: se generan con `python src/tablas_latex.py`, que lee `resultados/tabla.csv` (se trae desde Chome con `scp`).
+- Las tablas y el gráfico de `presentacion/tablas/` no se editan a mano: se generan con `python src/tablas_latex.py`, que lee `resultados/tabla.csv` (se trae desde Chome con `scp`). Sin `tabla.csv` solo escribe `instancias.tex` y `tamano.tex`.
+- `presentacion/figuras/escalabilidad.png` se genera con `python src/grafico_escalabilidad.py` (también lee `tabla.csv`).
 - Lo que falta completar está marcado en rojo con `\completar{...}`: comentario de la profesora (diapositiva de cambios), roles reales (Anexo C) y la fecha en `\fecha`.
 - `presentacion/guion.md`: quién presenta cada diapositiva, tiempos y banco de preguntas probables.
 
@@ -125,5 +128,5 @@ Para ver resultados no hace falta nada de esto: basta con entrar a Chome.
 - [x] Iteración 1: modelo con restricciones duras + verificador
 - [x] Iteración 2: restricciones blandas + modelo CPLEX
 - [x] Iteración 3: `correr.py`, `comparar.py` y piloto en Chome
-- [ ] Iteración 4: 9 instancias oficiales elegidas; corridas de 1 h en curso (27-11)
+- [x] Iteración 4: 9 instancias oficiales; corridas de 1 h terminadas
 - [ ] Iteración 5: análisis, supuestos y limitaciones, presentación

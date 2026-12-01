@@ -24,6 +24,7 @@ from comun import RAIZ
 TABLA = RAIZ / "resultados" / "tabla.csv"
 RESUMEN = RAIZ / "instancias" / "resumen.csv"
 OFICIALES = RAIZ / "instancias" / "oficiales.txt"
+MEJORES = RAIZ / "instancias" / "mejores_conocidas.csv"  # cotas publicadas (Ceschia et al., 2023)
 SALIDA = RAIZ / "presentacion" / "tablas"
 
 MODELO, LIMITE, HILOS = "v1-base", "3600", "8"
@@ -123,6 +124,24 @@ def tabla_instancias(oficiales, resumen):
     ])
 
 
+def tabla_tamano(oficiales, resumen):
+    """Tamano del modelo v1 (el de las corridas oficiales) por instancia: variables, restricciones y
+    no nulos, calculados por src/resumen_instancias.py igual que los arma modelo_gurobi.py."""
+    def celdas(inst):
+        r = resumen[inst]
+        return " & ".join([inst] + [es(int(r[k])) for k in
+                                    ("var_binarias", "var_continuas", "var_total", "restricciones", "no_nulos")])
+
+    return "\n".join([
+        "\\begin{tabular}{l|l|rrr|rr}",
+        "\\multicolumn{2}{c|}{} & \\multicolumn{3}{c|}{Variables} & & \\\\",
+        "Tamaño & Instancia & Binarias & Continuas & Total & Restricciones & No nulos \\\\",
+        "\\hline",
+        *filas_con_grupo(por_grupo(oficiales), celdas),
+        "\\end{tabular}",
+    ])
+
+
 def tabla_resultados(oficiales, corridas):
     def celdas(inst):
         g, c = corridas[(inst, "gurobi")], corridas[(inst, "cplex")]
@@ -167,6 +186,33 @@ def tabla_analisis(oficiales, corridas):
         "\\begin{tabular}{l|l|rrr|rrr|r}",
         f"\\multicolumn{{2}}{{c|}}{{}} & \\multicolumn{{3}}{{c|}}{{{GUROBI}}} & \\multicolumn{{3}}{{c|}}{{{CPLEX}}} & \\\\",
         "Tamaño & Instancia & Costo real & Cota & Nodos & Costo real & Cota & Nodos & CPLEX/Gurobi \\\\",
+        "\\hline",
+        *filas_con_grupo(por_grupo(oficiales), celdas),
+        "\\end{tabular}",
+    ])
+
+
+def tabla_literatura(oficiales, corridas):
+    """Costo real a 1 h de cada solver versus las mejores cotas publicadas (instancias/mejores_conocidas.csv,
+    tomadas de Ceschia et al., 2023). Si la cota inferior publicada = mejor conocida, ese valor es el optimo."""
+    with open(MEJORES, newline="", encoding="utf-8") as f:
+        lit = {r["instancia"]: r for r in csv.DictReader(f)}
+
+    def celdas(inst):
+        lb, ub = int(lit[inst]["cota_inferior"]), int(lit[inst]["mejor_conocida"])
+        publicado = f"{es(ub)} (ópt.)" if lb == ub else f"[{es(lb)}, {es(ub)}]"
+        salida = [inst, publicado]
+        for s in ("gurobi", "cplex"):
+            costo = int(corridas[(inst, s)]["costo_verif"])
+            veces = costo / ub if ub else None
+            salida += [es(costo), "--" if veces is None else es(veces, 1 if veces < 100 else 0)]
+        return " & ".join(salida)
+
+    return "\n".join([
+        "\\begin{tabular}{l|l|r|rr|rr}",
+        f"\\multicolumn{{2}}{{c|}}{{}} & Literatura & \\multicolumn{{2}}{{c|}}{{{GUROBI}}} "
+        f"& \\multicolumn{{2}}{{c}}{{{CPLEX}}} \\\\",
+        "Tamaño & Instancia & Mejor conocida & Costo 1 h & Veces & Costo 1 h & Veces \\\\",
         "\\hline",
         *filas_con_grupo(por_grupo(oficiales), celdas),
         "\\end{tabular}",
@@ -286,21 +332,37 @@ def grafico_costos(oficiales, corridas):
 
 
 def main():
+    global TABLA
+    import argparse
+    from pathlib import Path
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tabla", type=Path, default=TABLA, help="tabla de corridas (por defecto resultados/tabla.csv)")
+    TABLA = ap.parse_args().tabla
+
     oficiales = leer_oficiales()
-    corridas = leer_corridas(LIMITE)
-    faltan = [(i, s) for i, _ in oficiales for s in ("gurobi", "cplex") if (i, s) not in corridas]
-    if faltan:
-        raise SystemExit(f"Faltan corridas oficiales en {TABLA.name}: {faltan}")
+    resumen = leer_resumen()
+    tablas = {  # estas dos solo dependen de las instancias
+        "instancias.tex": tabla_instancias(oficiales, resumen),
+        "tamano.tex": tabla_tamano(oficiales, resumen),
+    }
+    if TABLA.exists():
+        corridas = leer_corridas(LIMITE)
+        faltan = [(i, s) for i, _ in oficiales for s in ("gurobi", "cplex") if (i, s) not in corridas]
+        if faltan:
+            raise SystemExit(f"Faltan corridas oficiales en {TABLA.name}: {faltan}")
+        tablas.update({
+            "resultados.tex": tabla_resultados(oficiales, corridas),
+            "analisis.tex": tabla_analisis(oficiales, corridas),
+            "literatura.tex": tabla_literatura(oficiales, corridas),
+            "evolucion.tex": tabla_evolucion(oficiales, corridas),
+            "v1v2.tex": tabla_v1v2(oficiales),
+            "grafico_costos.tex": grafico_costos(oficiales, corridas),
+        })
+    else:
+        print(f"AVISO: no existe {TABLA}; solo se escriben las tablas de instancias "
+              "(traer tabla.csv desde Chome para regenerar el resto)")
 
     SALIDA.mkdir(parents=True, exist_ok=True)
-    tablas = {
-        "instancias.tex": tabla_instancias(oficiales, leer_resumen()),
-        "resultados.tex": tabla_resultados(oficiales, corridas),
-        "analisis.tex": tabla_analisis(oficiales, corridas),
-        "evolucion.tex": tabla_evolucion(oficiales, corridas),
-        "v1v2.tex": tabla_v1v2(oficiales),
-        "grafico_costos.tex": grafico_costos(oficiales, corridas),
-    }
     for nombre, contenido in tablas.items():
         (SALIDA / nombre).write_text("% generado por src/tablas_latex.py: no editar a mano\n" + contenido + "\n",
                                      encoding="utf-8")
